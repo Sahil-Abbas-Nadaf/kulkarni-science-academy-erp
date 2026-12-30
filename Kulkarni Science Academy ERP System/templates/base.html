@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kulkarni Science Academy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>
+        <img
+            class="navbar-logo"
+            src="{{ url_for('static', filename='ksa-logo.png') }}"
+            alt="Kulkarni Science Academy"
+            onerror="this.style.display='none'"
+        />
+        <span class="navbar-brand-text">Kulkarni Science Academy</span>
+    </h1>
+    <ul>
+        <!-- Home: visible to all logged-in users -->
+        {% if session.get("user_email") %}
+            <li><a href="{{ url_for('index') }}">Home</a></li>
+        {% endif %}
+
+        <!-- Student Search (Admin, Auditor, Superadmin, Clerk) -->
+        {% if session.get("role") in ["admin", "auditor", "superadmin", "clerk"] %}
+            <li><a href="{{ url_for('search_students') }}">🔍 Search</a></li>
+        {% endif %}
+
+        <!-- ADMIN & SUPERADMIN: Reports -->
+        {% if session.get("role") in ["admin", "superadmin", "auditor"] %}
+            <li><a href="{{ url_for('dashboard_summary') }}">🏠 Dashboard</a></li>
+            <li><a href="{{ url_for('reports') }}">📊 Reports</a></li>
+        {% endif %}
+
+        <!-- User Profile Dropdown Icon (Right aligned) -->
+        {% if session.get("user_email") %}
+            <li style="margin-left:auto;">
+                <div class="user-menu-dropdown" id="userMenuDropdown">
+                    <button class="user-icon-btn" onclick="toggleUserMenu(event)">👤</button>
+                    <div class="user-dropdown-content" id="userDropdownContent">
+                        <div class="dropdown-header">
+                            <strong>{{ session.get("user_email") }}</strong>
+                            <span class="role-badge">{{ session.get("role") }}</span>
+                        </div>
+                        <hr class="dropdown-divider">
+                        
+                        <!-- ADMIN OPTIONS -->
+                        {% if session.get("role") == "admin" %}
+                            <a href="{{ url_for('admin_pending_approvals') }}">✅ Approve Changes (3-Level Workflow)</a>
+                            <a href="{{ url_for('request_timeline') }}">📅 Request History</a>
+                            <a href="{{ url_for('activity_report') }}">📈 User Activity</a>
+                            <hr class="dropdown-divider">
+                        {% endif %}
+
+                        <!-- SUPERADMIN OPTIONS (Critical Rights Only) -->
+                        {% if session.get("role") == "superadmin" %}
+                            <!-- Approval Management (approve_application permission) -->
+                            <a href="{{ url_for('admin_pending_approvals') }}">✅ Approve Changes (3-Level Workflow)</a>
+                            <a href="{{ url_for('view_approvals') }}">🗑️ Approve Delete Requests</a>
+                            <a href="{{ url_for('recycle_bin') }}">🗑️ Recycle Bin</a>
+                            
+                            <!-- User Role Management (change_user_role permission) -->
+                            <a href="{{ url_for('manage_roles') }}">👥 Change Roles</a>
+                            <a href="{{ url_for('user_management') }}">👤 User Management</a>
+                            
+                            <!-- Activity Monitoring (view_activity_log permission) -->
+                            <a href="{{ url_for('activity_report') }}">📈 User Activity</a>
+                            <a href="{{ url_for('audit_logs') }}">📝 Audit Logs</a>
+                            <hr class="dropdown-divider">
+                        {% endif %}
+
+                        <!-- AUDITOR OPTIONS -->
+                        {% if session.get("role") == "auditor" %}
+                            <a href="{{ url_for('auditor_pending_changes') }}">✅ Verify Changes</a>
+                            <a href="{{ url_for('recycle_bin') }}">🗑️ Recycle Bin</a>
+                            <a href="{{ url_for('logs') }}">📝 Activity Logs</a>
+                            <hr class="dropdown-divider">
+                        {% endif %}
+
+                        <!-- CLERK OPTIONS -->
+                        {% if session.get("role") == "clerk" %}
+                            <a href="{{ url_for('search_students') }}">🔍 Search Students</a>
+                            <a href="{{ url_for('add_student') }}">➕ Add Student</a>
+                            <a href="{{ url_for('bulk_upload_students') }}">📤 Bulk Upload</a>
+                            <hr class="dropdown-divider">
+                        {% endif %}
+
+                        <!-- COMMON OPTIONS -->
+                        <a href="{{ url_for('notification_preferences') }}">🔔 Notifications</a>
+                        <a href="{{ url_for('remove_logged_account') }}" class="danger-link">🗑️ Delete Account</a>
+                        <a href="{{ url_for('logout') }}">🚪 Logout</a>
+                    </div>
+                </div>
+            </li>
+        {% else %}
+            <!-- Not logged in -->
+            <li style="margin-left:auto;">
+                <a href="{{ url_for('login') }}">Login</a>
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <p class="msg {{ category }}">{{ message }}</p>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</div>
+
+<script>
+    function toggleUserMenu(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const dropdown = document.getElementById('userDropdownContent');
+        dropdown.classList.toggle('active');
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(event) {
+        const dropdown = document.getElementById('userMenuDropdown');
+        if (dropdown && !dropdown.contains(event.target)) {
+            document.getElementById('userDropdownContent').classList.remove('active');
+        }
+    });
+
+    // Close dropdown when a link is clicked
+    document.querySelectorAll('.user-dropdown-content a').forEach(link => {
+        link.addEventListener('click', function() {
+            document.getElementById('userDropdownContent').classList.remove('active');
+        });
+    });
+</script>
+
+</body>
+</html>
